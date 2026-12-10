@@ -1,0 +1,15 @@
+{
+  "name": "store-assets",
+  "description": "Claude Code plugins for mobile app store listings",
+  "owner": { "name": "Udayk.dev" },
+  "plugins": [
+    {
+      "name": "app-store-assets",
+      "source": "./plugins/app-store-assets",
+      "description": "App Store and Google Play screenshots, feature graphics, icons and listing copy, validated against current store specs.",
+      "version": "1.0.0",
+      "category": "design",
+      "tags": ["app-store", "google-play", "screenshots", "aso"]
+    }
+  ]
+}
