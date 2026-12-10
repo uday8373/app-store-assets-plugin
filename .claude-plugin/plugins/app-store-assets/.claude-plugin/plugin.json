@@ -1,0 +1,11 @@
+{
+  "name": "app-store-assets",
+  "displayName": "App Store Assets",
+  "version": "1.0.0",
+  "description": "Create App Store and Google Play screenshots, feature graphics, icons and listing copy: sized to every store spec, validated against review rules, in 8 style templates, exported for fastlane.",
+  "author": { "name": "Udayk.dev" },
+  "homepage": "https://github.com/uday8373/app-store-assets-plugin",
+  "repository": "https://github.com/uday8373/app-store-assets-plugin",
+  "license": "MIT",
+  "keywords": ["app-store", "google-play", "screenshots", "aso", "fastlane", "mobile", "marketing"]
+}
