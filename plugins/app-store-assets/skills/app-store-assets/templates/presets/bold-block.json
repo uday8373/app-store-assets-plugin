@@ -1,0 +1,20 @@
+{
+  "name": "bold-block",
+  "description": "Solid brand colour, extra-large heavy headline, white pill highlight in brand text, slightly tilted black phone. Loud, simple, great at thumbnail size.",
+  "bleed": true,
+  "tilt": -3,
+  "theme": {
+    "background": "var(--brand)",
+    "textColor": "#ffffff",
+    "titleScale": 1.12,
+    "titleWeight": 900,
+    "subtitleOpacity": 0.85,
+    "accent": "#ffffff",
+    "eyebrowTextColor": "var(--brand)",
+    "highlight": "pill",
+    "eyebrowStyle": "text",
+    "deviceFinish": "black",
+    "deviceScale": 0.95,
+    "decor": []
+  }
+}

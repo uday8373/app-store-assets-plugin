@@ -1,0 +1,23 @@
+{
+  "name": "spotlight",
+  "description": "Caption at the bottom under a fully visible phone, radial brand spotlight with rings. Distinct rhythm; good to alternate with a top-caption set.",
+  "layout": "caption-bottom",
+  "bleed": false,
+  "theme": {
+    "background": "radial-gradient(90% 60% at 50% 32%, color-mix(in srgb, var(--brand) 70%, #ffffff) 0%, var(--brand) 45%, color-mix(in srgb, var(--brand) 55%, #000000) 100%)",
+    "textColor": "#ffffff",
+    "accent": "#fde047",
+    "highlight": "color",
+    "eyebrowStyle": "pill",
+    "eyebrowTextColor": "#111111",
+    "deviceFinish": "graphite",
+    "decor": [
+      {
+        "type": "rings",
+        "color": "rgba(255,255,255,.12)"
+      },
+      "grain"
+    ],
+    "captionMinHeight": 36
+  }
+}

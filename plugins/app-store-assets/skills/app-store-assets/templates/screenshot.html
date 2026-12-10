@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!--
+  Store screenshot template. render.py injects window.DATA and screenshots the page at exactly
+  DATA.width x DATA.height. All sizes use --u (1% of the canvas's short side), so one layout
+  scales to every store size. Edit freely to restyle. Keep window.__READY at the end of render().
+
+  Layers, back to front:  panorama (0) · back props (1) · device stage (2) · front props (3) · caption (4)
+  Built-in patterns (see references/design-patterns.md / config.md):
+    tilt + devices[] (tilted / fanned phones) · callouts[] (exploded UI) · props[] (objects breaking the frame)
+    panorama (one canvas spanning the whole set) · hideDevice (caption/hero-only frame)
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; }
+  body { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+
+  #canvas {
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center;
+    background: var(--bg); color: var(--text); font-family: var(--font);
+    padding: calc(var(--u) * 7) calc(var(--u) * 6) 0;
+  }
+  #canvas.caption-bottom { flex-direction: column-reverse; padding: 0 calc(var(--u) * 6) calc(var(--u) * 7); }
+  #canvas.landscape { flex-direction: row; padding: 0 calc(var(--u) * 7); gap: calc(var(--u) * 6); }
+  #canvas.landscape.caption-right { flex-direction: row-reverse; }
+
+  .pano { position: absolute; top: 0; z-index: 0; }
+  .layer-back { z-index: 1; }
+  .layer-front { z-index: 3; }
+
+  .caption { position: relative; z-index: 4; flex: none; width: 100%; text-align: var(--align);
+             display: flex; flex-direction: column; justify-content: center;
+             min-height: calc(var(--u) * var(--cap-min)); }  /* same device position across a set */
+  #canvas.landscape .caption { width: 38%; }
+  .caption h1 {
+    font-size: calc(var(--u) * var(--title-size)); font-weight: var(--title-weight); font-family: var(--title-font);
+    line-height: var(--title-lh); letter-spacing: var(--title-track); text-wrap: balance;
+  }
+  .caption h1 .hl { color: var(--accent); }
+  .hl-marker .caption h1 .hl { color: inherit; padding: 0 .06em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    background: linear-gradient(transparent 56%, color-mix(in srgb, var(--accent) 70%, transparent) 56%, color-mix(in srgb, var(--accent) 70%, transparent) 94%, transparent 94%); }
+  .hl-pill .caption h1 .hl { background: var(--accent); color: var(--eyebrow-text); padding: 0 .2em; margin: 0 .03em; border-radius: .24em;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .hl-gradient .caption h1 .hl { background: linear-gradient(95deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hl-underline .caption h1 .hl { color: inherit; text-decoration: underline; text-decoration-color: var(--accent);
+    text-decoration-thickness: .1em; text-underline-offset: .14em; text-decoration-skip-ink: none; }
+  .hl-text .caption h1 .hl { color: inherit; }
+  .caption .eyebrow { align-self: var(--eyebrow-align); margin-bottom: calc(var(--u) * 2.2);
+    padding: calc(var(--u) * .8) calc(var(--u) * 2.4); border-radius: 999px;
+    background: var(--eyebrow-bg); color: var(--eyebrow-text); font-weight: 800;
+    font-size: calc(var(--u) * var(--sub-size) * .85); letter-spacing: .01em; }
+  .caption .eyebrow.text { background: none; padding: 0; color: var(--accent); text-transform: uppercase; letter-spacing: .12em; }
+  .caption p {
+    margin-top: calc(var(--u) * 2.2);
+    font-size: calc(var(--u) * var(--sub-size)); font-weight: 500;
+    line-height: 1.3; opacity: var(--sub-opacity); text-wrap: balance;
+  }
+
+  .device-area {
+    position: relative; z-index: 2;
+    flex: 1 1 auto; min-height: 0; width: 100%;
+    display: flex; justify-content: center; align-items: center;
+    padding-top: calc(var(--u) * 5);
+  }
+  #canvas.caption-bottom .device-area { padding-top: 0; padding-bottom: calc(var(--u) * 5); }
+  #canvas.landscape .device-area { height: 100%; padding: calc(var(--u) * 6) 0; }
+  #canvas.bleed:not(.landscape) .device-area { align-items: flex-start; }
+  #canvas.bleed.caption-bottom:not(.landscape) .device-area { align-items: flex-end; }
+
+  .stage { position: relative; flex: none; }
+  .device { position: relative; flex: none; isolation: isolate; box-shadow: var(--shadow); }
+  .device .screen { position: relative; overflow: hidden; background: #000; }
+  .device .screen img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .device .bezel { position: relative; }
+  .device .glare { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(118deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.04) 26%, rgba(255,255,255,0) 40%); }
+  .device .btn { position: absolute; z-index: -1; }
+  .device .island { position: absolute; left: 50%; transform: translateX(-50%); background: #000; border-radius: 999px; }
+  .device .base { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 0 0 1em 1em;
+    background: linear-gradient(#d9dbe0, #a9acb3); }
+  .device.no-frame { background: transparent; }
+  .stage > .extra { position: absolute; left: 50%; top: 50%; }
+
+  .callout { position: absolute; overflow: hidden; background: #fff; z-index: 5; }
+  .callout img { position: absolute; display: block; max-width: none; }
+  .prop { position: absolute; display: block; max-width: none; }
+
+  /* Background decoration (theme.decor) */
+  .decor { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .decor > * { position: absolute; }
+  .grain { position: absolute; inset: 0; z-index: 7; pointer-events: none; mix-blend-mode: overlay; }
+
+  /* Floating badges / stat cards */
+  .badge { position: absolute; display: flex; align-items: center; gap: calc(var(--u) * 1.8);
+    padding: calc(var(--u) * 1.7) calc(var(--u) * 2.8) calc(var(--u) * 1.7) calc(var(--u) * 1.7);
+    border-radius: calc(var(--u) * 3.4); font-weight: 700; font-size: calc(var(--u) * 3.2); white-space: nowrap;
+    letter-spacing: -.01em; box-shadow: 0 calc(var(--u) * .4) calc(var(--u) * 1) rgba(0,0,0,.12), 0 calc(var(--u) * 2.4) calc(var(--u) * 6) rgba(0,0,0,.22); }
+  .badge.no-icon { padding: calc(var(--u) * 1.7) calc(var(--u) * 2.8); }
+  .badge.light { background: #ffffff; color: #101114; }
+  .badge.dark { background: #15161a; color: #ffffff; }
+  .badge.accent { background: var(--accent); color: var(--eyebrow-text); }
+  .badge.glass { background: rgba(18, 20, 26, .46); color: #ffffff;
+    -webkit-backdrop-filter: blur(calc(var(--u) * 2.2)); backdrop-filter: blur(calc(var(--u) * 2.2));
+    border: max(1px, calc(var(--u) * .18)) solid rgba(255,255,255,.28); }
+  .badge .ic { flex: none; width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); border-radius: calc(var(--u) * 2);
+    display: grid; place-items: center; font-size: calc(var(--u) * 3.4); color: #fff; background: var(--accent2); overflow: hidden; }
+  .badge .ic img { width: 64%; height: 64%; object-fit: contain; }
+  .badge .tx { display: flex; flex-direction: column; gap: calc(var(--u) * .3); line-height: 1.05; }
+  .badge .val { font-size: calc(var(--u) * 4.6); font-weight: 800; letter-spacing: -.025em; }
+  .badge .lbl { font-size: calc(var(--u) * 2.4); font-weight: 600; opacity: .62; }
+  .badge.stack .tx .lbl:first-child { order: -1; }
+  .prop.text { line-height: 1; white-space: nowrap; transform-origin: center; }
+</style>
+<script>/*__DATA__*/</script>
+</head>
+<body>
+<div id="canvas"></div>
+<script>
+(function () {
+  // Bezel, corner and extras as fractions of the *screen width*.
+  const FAMILIES = {
+    phone:    { bezel: 0.035, radius: 0.135, base: 0 },
+    foldable: { bezel: 0.022, radius: 0.045, base: 0 },
+    tablet:   { bezel: 0.030, radius: 0.050, base: 0 },
+    laptop:   { bezel: 0.022, radius: 0.020, base: 0.045 },
+    tv:       { bezel: 0.012, radius: 0.008, base: 0 },
+    watch:    { bezel: 0.10,  radius: 0.22,  base: 0 },
+  };
+  const DEFAULT_FONT = '-apple-system, "SF Pro Display", "Helvetica Neue", Inter, "Segoe UI", Roboto, Arial, sans-serif';
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  // *word* -> accent highlight; \n -> line break
+  function rich(s) {
+    return esc(s).replace(/\*([^*]+)\*/g, '<span class="hl">$1</span>').replace(/\n/g, '<br>');
+  }
+  async function loadImg(src) {
+    const im = new Image();
+    im.src = src;
+    await im.decode();
+    return im;
+  }
+  const num = (v, dflt) => (typeof v === 'number' && isFinite(v) ? v : dflt);
+
+  // Frame finishes: a metal rim gradient. Any CSS background string also works (theme.deviceFinish).
+  const FINISHES = {
+    graphite: 'linear-gradient(140deg, #6b6b72 0%, #2a2a2f 22%, #141417 50%, #2e2e34 78%, #74747c 100%)',
+    titanium: 'linear-gradient(140deg, #e6e1d8 0%, #a29d94 22%, #6f6b65 50%, #a8a39a 78%, #ece7de 100%)',
+    silver:   'linear-gradient(140deg, #ffffff 0%, #d3d4d9 22%, #a5a7ae 50%, #d8d9de 78%, #ffffff 100%)',
+    black:    'linear-gradient(140deg, #3a3a3e 0%, #111113 30%, #0a0a0b 70%, #2c2c30 100%)',
+    white:    'linear-gradient(140deg, #ffffff 0%, #ececef 40%, #d9d9de 70%, #f7f7f9 100%)',
+  };
+  // Side buttons: [side, top as fraction of device height, height fraction].
+  const BUTTONS = { phone: [['l', .17, .04], ['l', .245, .075], ['l', .335, .075], ['r', .27, .11]],
+                    foldable: [['r', .2, .08], ['r', .32, .1]], tablet: [['r', .06, .06]] };
+
+  // A device frame around an image, sized by its *screen* width (sw). Returns the element plus metrics.
+  // Structure: .device (metal rim + shadow) > .bezel (black glass) > .screen (capture + glare).
+  function buildDevice(img, sw, o) {
+    const { family, noFrame, island, store, u } = o;
+    const flat = o.finish === 'flat';
+    const f = noFrame ? { bezel: 0, radius: family === 'phone' ? 0.06 : 0.03, base: 0 } : FAMILIES[family];
+    const ar = img.naturalWidth / img.naturalHeight;
+    const sh = sw / ar, bz = sw * f.bezel, r = sw * f.radius;
+    const rim = noFrame || flat || family === 'laptop' || family === 'tv' ? 0 : Math.max(2, sw * (family === 'watch' ? 0.05 : 0.011));
+    const b = bz + rim;                                     // total frame thickness (screen offset)
+    const dev = document.createElement('div');
+    dev.className = 'device' + (noFrame ? ' no-frame' : '');
+    dev.style.padding = rim + 'px';
+    dev.style.borderRadius = (noFrame ? r : r + b) + 'px';
+    if (!noFrame) {
+      dev.style.background = flat ? 'var(--device)' : (FINISHES[o.finish] || o.finish || FINISHES.graphite);
+      if (rim) dev.style.boxShadow = `var(--shadow), inset 0 0 0 ${Math.max(1, rim * .22)}px rgba(255,255,255,.28), inset 0 0 0 ${Math.max(1, rim * .6)}px rgba(0,0,0,.25)`;
+    }
+    const bezel = document.createElement('div');
+    bezel.className = 'bezel';
+    bezel.style.padding = bz + 'px';
+    bezel.style.borderRadius = (r + bz) + 'px';
+    bezel.style.background = noFrame ? 'transparent' : (flat ? 'var(--device)' : '#050506');
+    const scr = document.createElement('div');
+    scr.className = 'screen';
+    scr.style.width = sw + 'px'; scr.style.height = sh + 'px'; scr.style.borderRadius = r + 'px';
+    scr.appendChild(img);
+    if (!noFrame && o.glare !== false) {
+      const g = document.createElement('div'); g.className = 'glare'; scr.appendChild(g);
+    }
+    bezel.appendChild(scr);
+    dev.appendChild(bezel);
+    if (rim && !o.noButtons) {
+      const H = sh + 2 * b;
+      (BUTTONS[family] || []).forEach(([side, top, h]) => {
+        const bt = document.createElement('div'); bt.className = 'btn';
+        bt.style.width = rim * 1.1 + 'px'; bt.style.height = H * h + 'px'; bt.style.top = H * top + 'px';
+        bt.style[side === 'l' ? 'left' : 'right'] = -rim * 0.95 + 'px';
+        bt.style.background = dev.style.background;
+        bt.style.borderRadius = side === 'l' ? `${rim}px 0 0 ${rim}px` : `0 ${rim}px ${rim}px 0`;
+        dev.prepend(bt);
+      });
+    }
+    const wantIsland = island ?? (store === 'ios' && family === 'phone' && sh / sw > 1.9);
+    if (!noFrame && wantIsland) {
+      const isl = document.createElement('div'); isl.className = 'island';
+      isl.style.width = sw * 0.29 + 'px'; isl.style.height = sw * 0.085 + 'px';
+      isl.style.top = b + sw * 0.03 + 'px';
+      dev.appendChild(isl);
+    } else if (!noFrame && store === 'play' && family === 'phone' && island !== false) {
+      const ph = document.createElement('div'); ph.className = 'island';  // punch-hole camera
+      ph.style.width = ph.style.height = sw * 0.034 + 'px';
+      ph.style.top = b + sw * 0.03 + 'px';
+      dev.appendChild(ph);
+    }
+    if (!noFrame && f.base) {
+      const base = document.createElement('div'); base.className = 'base';
+      base.style.width = (sw + 2 * b) * 1.16 + 'px'; base.style.height = sw * f.base + 'px';
+      base.style.bottom = -sw * f.base + 'px'; base.style.fontSize = sw * 0.01 + 'px';
+      dev.appendChild(base);
+      dev.style.marginBottom = sw * f.base + 'px';
+      dev.style.borderRadius = `${r + b}px ${r + b}px 0 0`;
+    }
+    return { el: dev, sw, sh, b, r };
+  }
+
+  // A prop (image or text/emoji) centred at (cx, cy) px on the canvas.
+  function buildProp(p, img, cx, cy, W, u) {
+    let el;
+    const rot = num(p.rotate, 0);
+    if (img) {
+      el = img; el.className = 'prop';
+      const w = num(p.width, 0.2) * W, h = w * img.naturalHeight / img.naturalWidth;
+      el.style.width = w + 'px'; el.style.height = h + 'px';
+      el.style.left = cx - w / 2 + 'px'; el.style.top = cy - h / 2 + 'px';
+      el.style.transform = `rotate(${rot}deg)`;
+    } else {
+      el = document.createElement('div'); el.className = 'prop text';
+      el.textContent = p.text;
+      el.style.fontSize = num(p.size, 0.1) * W + 'px';
+      if (p.color) el.style.color = p.color;
+      if (p.weight) el.style.fontWeight = p.weight;
+      el.style.left = cx + 'px'; el.style.top = cy + 'px';
+      el.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+    }
+    if (p.shadow !== false) el.style.filter = `drop-shadow(0 ${u * 1.2}px ${u * 2.5}px rgba(0,0,0,.28))`;
+    if (p.opacity != null) el.style.opacity = p.opacity;
+    el.classList.add(p.layer === 'back' ? 'layer-back' : 'layer-front');
+    return el;
+  }
+
+  const GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.4 -.2"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+
+  // Mesh gradient from [base, c1, c2, c3?]: soft colour pools over a base colour.
+  function mesh(cols) {
+    const [base, ...pools] = cols;
+    const spots = ['8% 6%', '96% 28%', '30% 100%', '88% 92%', '50% 50%'];
+    return pools.map((c, k) => `radial-gradient(at ${spots[k % spots.length]}, ${c} 0, transparent ${k === 0 ? 58 : 52}%)`).join(', ') + `, ${base}`;
+  }
+
+  // theme.decor: ["glow", "rings", "grid", "dots", "blobs", "grain"] (or objects {type, ...}).
+  function buildDecor(c, list, { W, H, u, landscape, layout }) {
+    const layer = document.createElement('div'); layer.className = 'decor';
+    const line = 'color-mix(in srgb, var(--text) 13%, transparent)';
+    const cx = landscape ? 0.66 : 0.5, cy = landscape ? 0.5 : (layout === 'caption-bottom' ? 0.4 : 0.64);   // roughly behind the device
+    for (const raw of list || []) {
+      const it = typeof raw === 'string' ? { type: raw } : raw;
+      const e = document.createElement('div');
+      const px = num(it.x, cx) * W, py = num(it.y, cy) * H;
+      if (it.type === 'glow') {
+        const r = num(it.size, 0.62) * Math.max(W, H);
+        Object.assign(e.style, { left: px - r / 2 + 'px', top: py - r / 2 + 'px', width: r + 'px', height: r + 'px', borderRadius: '50%',
+          background: `radial-gradient(circle, ${it.color || 'color-mix(in srgb, var(--accent) 55%, transparent)'} 0%, transparent 62%)`,
+          opacity: num(it.opacity, 0.75) });
+      } else if (it.type === 'rings') {
+        const n = num(it.count, 4), step = num(it.step, 16) * u;
+        for (let k = 1; k <= n; k++) {
+          const ring = document.createElement('div'), r = (num(it.start, 40) * u) + k * step;
+          Object.assign(ring.style, { position: 'absolute', left: px - r + 'px', top: py - r + 'px', width: 2 * r + 'px', height: 2 * r + 'px',
+            borderRadius: '50%', border: `${Math.max(1, u * .22)}px solid ${it.color || line}`, opacity: 1 - (k - 1) / (n + 1) });
+          layer.appendChild(ring);
+        }
+        continue;
+      } else if (it.type === 'grid' || it.type === 'dots') {
+        const g = num(it.cell, it.type === 'grid' ? 9 : 4.5) * u, col = it.color || line;
+        Object.assign(e.style, { inset: 0,
+          backgroundImage: it.type === 'grid'
+            ? `linear-gradient(${col} ${Math.max(1, u * .14)}px, transparent 0), linear-gradient(90deg, ${col} ${Math.max(1, u * .14)}px, transparent 0)`
+            : `radial-gradient(${col} ${u * .32}px, transparent 0)`,
+          backgroundSize: `${g}px ${g}px`, backgroundPosition: 'center',
+          WebkitMaskImage: `radial-gradient(ellipse at ${cx * 100}% ${it.fade === 'top' ? 20 : cy * 100}%, #000 0%, transparent 70%)`,
+          maskImage: `radial-gradient(ellipse at ${cx * 100}% ${it.fade === 'top' ? 20 : cy * 100}%, #000 0%, transparent 70%)` });
+      } else if (it.type === 'blobs') {
+        const cols = it.colors || ['var(--accent)', 'var(--accent2)'];
+        const at = [[0.05, 0.12], [0.98, 0.55], [0.15, 0.95]];
+        cols.forEach((col, k) => {
+          const b = document.createElement('div'), r = num(it.size, 0.55) * Math.min(W, H) * (k ? 0.85 : 1);
+          Object.assign(b.style, { position: 'absolute', left: at[k % 3][0] * W - r / 2 + 'px', top: at[k % 3][1] * H - r / 2 + 'px',
+            width: r + 'px', height: r + 'px', borderRadius: '50%', background: col, filter: `blur(${r * 0.32}px)`, opacity: num(it.opacity, 0.55) });
+          layer.appendChild(b);
+        });
+        continue;
+      } else if (it.type === 'grain') {
+        const g = document.createElement('div'); g.className = 'grain';
+        g.style.backgroundImage = GRAIN; g.style.backgroundSize = `${Math.max(160, u * 24)}px`; g.style.opacity = num(it.opacity, 0.22);
+        c.appendChild(g);
+        continue;
+      } else continue;
+      layer.appendChild(e);
+    }
+    return layer;
+  }
+
+  // Floating UI badge / stat card: {text | value+label, icon (emoji or image), style, x, y, rotate, scale}.
+  function buildBadge(bd, W, H) {
+    const e = document.createElement('div');
+    const style = ['light', 'dark', 'glass', 'accent'].includes(bd.style) ? bd.style : 'light';
+    e.className = `badge ${style}${bd.icon ? '' : ' no-icon'}${bd.labelFirst ? ' stack' : ''} ${bd.layer === 'back' ? 'layer-back' : 'layer-front'}`;
+    let ic = '';
+    if (bd.icon) {
+      const isImg = /^(data:|file:|https?:)/.test(bd.icon);
+      ic = `<div class="ic" style="${bd.iconBg ? `background:${esc(bd.iconBg)}` : ''}">${isImg ? `<img src="${esc(bd.icon)}">` : esc(bd.icon)}</div>`;
+    }
+    const body = bd.value != null
+      ? `<div class="tx"><span class="val">${esc(bd.value)}</span>${bd.label ? `<span class="lbl">${esc(bd.label)}</span>` : ''}</div>`
+      : `<div class="tx"><span>${esc(bd.text)}</span>${bd.label ? `<span class="lbl">${esc(bd.label)}</span>` : ''}</div>`;
+    e.innerHTML = ic + body;
+    e.style.left = num(bd.x, 0.5) * W + 'px'; e.style.top = num(bd.y, 0.5) * H + 'px';
+    e.style.transform = `translate(-50%, -50%) rotate(${num(bd.rotate, 0)}deg) scale(${num(bd.scale, 1)})`;
+    return e;
+  }
+
+  async function render(d) {
+    try {
+      const t = Object.assign({}, d.theme || {});
+      const W = d.width, H = d.height, landscape = W > H;
+      const u = Math.min(W, H) / 100;
+      const family = FAMILIES[d.family] ? d.family : 'phone';
+      const layout = d.layout || 'caption-top';
+      const noFrame = layout === 'no-frame' || t.deviceStyle === 'none';
+      const devOpts = { family, noFrame, island: d.island, store: d.store, u,
+                        finish: t.deviceFinish, glare: t.glare, noButtons: t.deviceButtons === false };
+
+      if (t.fontFile) {
+        const ff = new FontFace('CustomFont', `url("${t.fontFile}")`);
+        document.fonts.add(await ff.load());
+      }
+      if (t.fontCss) {
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = t.fontCss;
+        document.head.appendChild(l);
+        await new Promise(r => { l.onload = r; l.onerror = r; });
+      }
+
+      const c = document.getElementById('canvas');
+      c.className = [layout === 'caption-bottom' ? 'caption-bottom' : '', landscape ? 'landscape' : '',
+                     d.bleed && !landscape ? 'bleed' : '', t.captionSide === 'right' ? 'caption-right' : '',
+                     'hl-' + (t.highlight || 'color')].join(' ');
+      c.style.width = W + 'px'; c.style.height = H + 'px';
+      if (d.rtl) c.dir = 'rtl';
+      const st = c.style;
+      st.setProperty('--u', u + 'px');
+      st.setProperty('--bg', d.background || (t.mesh ? mesh(t.mesh) : t.background) || 'linear-gradient(160deg, #4f46e5, #7c3aed)');
+      st.setProperty('--brand', t.brand || (t.accent && !String(t.accent).includes('var(') ? t.accent : '#4f46e5'));
+      st.setProperty('--title-font', t.titleFont || 'inherit');
+      st.setProperty('--text', t.textColor || '#ffffff');
+      st.setProperty('--accent', t.accent || '#fde047');
+      st.setProperty('--accent2', t.accent2 || t.accent || '#fde047');
+      st.setProperty('--title-track', t.titleTracking ?? '-0.032em');
+      st.setProperty('--title-lh', t.titleLineHeight ?? 1.04);
+      st.setProperty('--font', t.fontFile ? `CustomFont, ${DEFAULT_FONT}` : (t.fontFamily || DEFAULT_FONT));
+      st.setProperty('--title-weight', t.titleWeight || 800);
+      const BT = landscape ? 8.8 : 8.2, BS = landscape ? 4.4 : 3.9;
+      st.setProperty('--title-size', BT * (t.titleScale || 1));
+      st.setProperty('--sub-size', BS * (t.titleScale || 1));
+      st.setProperty('--sub-opacity', t.subtitleOpacity ?? 0.85);
+      st.setProperty('--eyebrow-text', t.eyebrowTextColor || '#111111');
+      st.setProperty('--eyebrow-bg', t.eyebrowBackground || 'var(--accent)');
+      st.setProperty('--eyebrow-align', { start: 'flex-start', end: 'flex-end' }[t.captionAlign || (landscape ? 'start' : 'center')] || 'center');
+      st.setProperty('--cap-min', landscape ? 0 : (t.captionMinHeight ?? 29));
+      st.setProperty('--align', t.captionAlign || (landscape ? 'start' : 'center'));
+      st.setProperty('--device', t.deviceColor || '#0b0b0f');
+      st.setProperty('--shadow', t.shadow || `0 ${u * .5}px ${u * 1}px rgba(0,0,0,.18), 0 ${u * 3}px ${u * 8}px rgba(0,0,0,.26), 0 ${u * 10}px ${u * 22}px rgba(0,0,0,.24)`);
+
+      const cap = d.caption || {};
+      const hasCaption = cap.title || cap.subtitle || cap.eyebrow;
+      c.innerHTML =
+        (hasCaption ? `<div class="caption">${cap.eyebrow ? `<span class="eyebrow${t.eyebrowStyle === 'text' ? ' text' : ''}">${esc(cap.eyebrow)}</span>` : ''}${cap.title ? `<h1>${rich(cap.title)}</h1>` : ''}${cap.subtitle ? `<p>${rich(cap.subtitle)}</p>` : ''}</div>` : '') +
+        `<div class="device-area"></div>`;
+
+      // Load every image up front.
+      const pano = d.panorama || null;
+      const panoEls = (pano && pano.elements) || [];
+      const extras = d.devices || [];
+      const props = d.props || [];
+      const [mainImg, extraImgs, propImgs, panoImgs, panoBg] = await Promise.all([
+        d.image ? loadImg(d.image) : null,
+        Promise.all(extras.map(x => loadImg(x.image))),
+        Promise.all(props.map(p => (p.image ? loadImg(p.image) : null))),
+        Promise.all(panoEls.map(p => (p.image ? loadImg(p.image) : null))),
+        pano && pano.image ? loadImg(pano.image) : null,
+      ]);
+      await document.fonts.ready;
+
+      // Shrink the caption until it takes at most ~30% (portrait) of the canvas.
+      const capEl = c.querySelector('.caption');
+      if (capEl && !landscape) {
+        let scale = t.titleScale || 1;
+        while (capEl.offsetHeight > H * (t.maxCaptionRatio || 0.3) && scale > 0.5) {
+          scale -= 0.05;
+          st.setProperty('--title-size', BT * scale);
+          st.setProperty('--sub-size', BS * scale);
+        }
+      }
+
+      // ---- Panorama: one wide canvas (count x W) shifted so this frame shows its slice.
+      if (pano) {
+        const n = num(d.count, 1), i = num(d.index, 0);
+        const bg = document.createElement('div'); bg.className = 'pano';
+        bg.style.width = n * W + 'px'; bg.style.height = H + 'px'; bg.style.left = -i * W + 'px';
+        if (pano.background) bg.style.background = pano.background;
+        if (panoBg) {
+          panoBg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
+          if (pano.imageOpacity != null) panoBg.style.opacity = pano.imageOpacity;
+          bg.appendChild(panoBg);
+        }
+        if (pano.overlay) {  // e.g. a gradient to keep captions readable over a photo
+          const ov = document.createElement('div'); ov.style.cssText = `position:absolute;inset:0;background:${pano.overlay}`;
+          bg.appendChild(ov);
+        }
+        c.prepend(bg);
+        // Elements use global coordinates: x in frames (0..count), y as a fraction of the height.
+        panoEls.forEach((p, k) => {
+          const cx = (num(p.x, 0.5) - i) * W, cy = num(p.y, 0.5) * H;
+          if (p.type === 'device' && panoImgs[k]) {
+            const dv = buildDevice(panoImgs[k], num(p.width, 0.6) * W, devOpts);
+            const wrap = document.createElement('div');
+            wrap.className = 'prop ' + (p.layer === 'front' ? 'layer-front' : 'layer-back');
+            wrap.style.left = cx + 'px'; wrap.style.top = cy + 'px';
+            wrap.style.transform = `translate(-50%, -50%) rotate(${num(p.rotate, 0)}deg)`;
+            wrap.appendChild(dv.el);
+            c.appendChild(wrap);
+          } else {
+            c.appendChild(buildProp(p, panoImgs[k], cx, cy, W, u));
+          }
+        });
+      }
+
+      // ---- Decoration over the background (and over a panorama, under everything else).
+      const decor = d.decor ?? t.decor;
+      if (decor && decor.length) {
+        const layer = buildDecor(c, decor, { W, H, u, landscape, layout });
+        const pb = c.querySelector('.pano');
+        pb ? pb.after(layer) : c.prepend(layer);
+      }
+
+      // ---- Main device (+ fanned extras + callouts), fitted into the device area.
+      const pending = [];
+      const area = c.querySelector('.device-area');
+      if (mainImg && !d.hideDevice) {
+        const cs = getComputedStyle(area);
+        const aw = area.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const ah = area.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        const ar = mainImg.naturalWidth / mainImg.naturalHeight;
+        const f = noFrame ? { bezel: 0, base: 0 } : FAMILIES[family];
+        const heightFactor = d.bleed && !landscape ? (d.bleedAmount || 1.18) : 1;
+        const maxW = landscape ? 1 : d.bleed ? 0.95 : (family === 'phone' ? 0.86 : 0.92);
+        const tilt = num(d.tilt, 0);
+        // Tilted or fanned stages shrink a little so the rotated corners stay on the canvas.
+        const stageScale = num(d.deviceScale, num(t.deviceScale, tilt || extras.length ? 0.9 : 1));
+        const sw = stageScale * Math.min((aw * maxW) / (1 + 2 * f.bezel),
+                                         (ah * heightFactor) / (1 / ar + 2 * f.bezel + f.base));
+        const main = buildDevice(mainImg, sw, devOpts);
+        if (tilt) main.el.style.transform = `rotate(${tilt}deg)`;
+
+        const stage = document.createElement('div'); stage.className = 'stage';
+        // Extra devices: x/y offsets in main-screen widths/heights, rotate in degrees, scale relative to main.
+        const back = [], front = [];
+        extras.forEach((x, k) => {
+          const dv = buildDevice(extraImgs[k], sw, devOpts);
+          dv.el.classList.add('extra');
+          dv.el.style.transform = `translate(-50%, -50%) translate(${num(x.x, -0.35) * sw}px, ${num(x.y, 0.05) * main.sh}px) ` +
+                                  `rotate(${num(x.rotate, -8)}deg) scale(${num(x.scale, 0.92)})`;
+          (x.layer === 'front' ? front : back).push(dv.el);
+        });
+        back.forEach(e => stage.appendChild(e));
+        stage.appendChild(main.el);
+        front.forEach(e => stage.appendChild(e));
+
+        // Callouts: crop [x, y, w, h] (fractions of the raw screenshot) lifted out of the screen and enlarged.
+        (d.callouts || []).forEach(co => {
+          const [fx, fy, fw, fh] = co.crop || [0, 0, 1, 0.2];
+          const s = num(co.scale, 1.18);
+          const cx = fx * main.sw, cy = fy * main.sh, cw = fw * main.sw, ch = fh * main.sh;
+          const el = document.createElement('div'); el.className = 'callout';
+          el.style.width = cw * s + 'px'; el.style.height = ch * s + 'px';
+          el.style.left = main.b + cx + cw / 2 - (cw * s) / 2 + num(co.dx, 0) * main.sw + 'px';
+          el.style.top = main.b + cy + ch / 2 - (ch * s) / 2 + num(co.dy, 0) * main.sh + 'px';
+          el.style.borderRadius = num(co.radius, 0.035) * main.sw * s + 'px';
+          el.style.boxShadow = co.shadow === false ? 'none'
+            : `0 0 0 ${Math.max(1, u * .2)}px rgba(255,255,255,.7), 0 ${u * .6}px ${u * 1.2}px rgba(0,0,0,.14), 0 ${u * 3.5}px ${u * 9}px rgba(0,0,0,.3)`;
+          if (co.outline) el.style.outline = `${u * 0.45}px ${co.outline === 'dashed' ? 'dashed' : 'solid'} ${co.outlineColor || 'var(--accent)'}`;
+          if (co.outline) el.style.outlineOffset = `${u * 0.6}px`;
+          if (co.rotate) el.style.transform = `rotate(${co.rotate}deg)`;
+          const im = mainImg.cloneNode();
+          im.style.width = main.sw * s + 'px'; im.style.height = main.sh * s + 'px';
+          im.style.left = -cx * s + 'px'; im.style.top = -cy * s + 'px';
+          pending.push(im.decode().catch(() => {}));
+          el.appendChild(im);
+          main.el.appendChild(el);
+        });
+        area.appendChild(stage);
+      }
+
+      // ---- Props: x/y are the centre as fractions of this canvas, width a fraction of its width.
+      props.forEach((p, k) => {
+        c.appendChild(buildProp(p, propImgs[k], num(p.x, 0.5) * W, num(p.y, 0.5) * H, W, u));
+      });
+      (d.badges || []).forEach(bd => c.appendChild(buildBadge(bd, W, H)));
+      pending.push(...[...c.querySelectorAll('.badge img')].map(i => i.decode().catch(() => {})));
+
+      await Promise.all(pending);
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      window.__READY = true;
+    } catch (e) {
+      window.__ERROR = String(e && e.stack || e);
+      window.__READY = true;
+    }
+  }
+
+  window.render = render;
+  if (window.DATA) render(window.DATA);
+})();
+</script>
+</body>
+</html>

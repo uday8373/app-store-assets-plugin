@@ -1,0 +1,23 @@
+{
+  "name": "aurora",
+  "description": "Dark brand-tinted mesh, yellow pill highlight, graphite phone, glow + grain. Confident default for most consumer apps.",
+  "bleed": true,
+  "theme": {
+    "mesh": [
+      "color-mix(in srgb, var(--brand) 30%, #020617)",
+      "var(--brand)",
+      "color-mix(in srgb, var(--brand) 55%, #000000)",
+      "color-mix(in srgb, var(--brand) 65%, #38bdf8)"
+    ],
+    "textColor": "#ffffff",
+    "accent": "#facc15",
+    "accent2": "#f97316",
+    "highlight": "pill",
+    "eyebrowStyle": "text",
+    "deviceFinish": "graphite",
+    "decor": [
+      "glow",
+      "grain"
+    ]
+  }
+}

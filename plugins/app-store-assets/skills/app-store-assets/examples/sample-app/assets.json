@@ -1,0 +1,104 @@
+{
+  "app": {
+    "name": "Pantry",
+    "icon": "raw/icon-1024.png"
+  },
+  "targets": [
+    "ios-iphone-6.9",
+    "ios-ipad-13",
+    "play-phone",
+    "play-feature-graphic",
+    "icons"
+  ],
+  "defaultLocale": "en-US",
+  "format": "png",
+  "layout": "caption-top",
+  "theme": {
+    "brand": "#0d9488",
+    "iconBackground": "#0f766e"
+  },
+  "screens": [
+    {
+      "id": "plan",
+      "image": "raw/{locale}/plan.png",
+      "images": {
+        "tablet": "raw/{locale}/ipad-plan.png"
+      },
+      "badges": [
+        {
+          "icon": "⏱",
+          "iconBg": "#f97316",
+          "value": "14 min",
+          "label": {
+            "en-US": "avg. dinner prep",
+            "de-DE": "Ø Kochzeit"
+          },
+          "x": 0.8,
+          "y": 0.47,
+          "rotate": 3,
+          "targets": [
+            "phone"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "groceries",
+      "image": "raw/{locale}/groceries.png",
+      "skipTargets": [
+        "ios-ipad-13"
+      ],
+      "background": "linear-gradient(165deg, #1e3a8a 0%, #0f766e 100%)"
+    }
+  ],
+  "featureGraphic": {
+    "screen": "plan",
+    "showIcon": true
+  },
+  "locales": {
+    "en-US": {
+      "captions": {
+        "plan": {
+          "title": "Plan your week in *minutes*",
+          "subtitle": "Meals picked around what's already in your kitchen",
+          "eyebrow": "Meal planning"
+        },
+        "groceries": {
+          "title": "Your list *builds itself*",
+          "subtitle": "Sorted by aisle, minus what you already have",
+          "eyebrow": "Smart list"
+        }
+      },
+      "featureGraphic": {
+        "tagline": "Meal planning that *actually sticks*"
+      },
+      "metadata": {
+        "ios": {
+          "name": "Pantry: Meal Planner",
+          "subtitle": "Plan meals, shop smarter",
+          "keywords": "meal,planner,recipes,grocery,list,cooking,dinner,family,healthy,prep"
+        },
+        "play": {
+          "title": "Pantry: Meal Planner",
+          "shortDescription": "Plan meals around what you have. Your grocery list builds itself."
+        }
+      }
+    },
+    "de-DE": {
+      "captions": {
+        "plan": {
+          "title": "Plane deine Woche in *Minuten*",
+          "subtitle": "Gerichte passend zu dem, was du schon im Haus hast"
+        },
+        "groceries": {
+          "title": "Deine Liste *schreibt sich selbst*",
+          "subtitle": "Nach Gängen sortiert – ohne das, was du schon hast"
+        }
+      },
+      "featureGraphic": {
+        "tagline": "Essensplanung, die *wirklich klappt*"
+      }
+    }
+  },
+  "preset": "aurora"
+}

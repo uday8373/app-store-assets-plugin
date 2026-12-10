@@ -1,0 +1,26 @@
+{
+  "name": "midnight",
+  "description": "Near-black with a brand spotlight from the top, gradient highlight, titanium phone, concentric rings. Premium, AI, pro tools.",
+  "bleed": true,
+  "theme": {
+    "background": "radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--brand) 42%, #0b0b10) 0%, #060608 62%)",
+    "textColor": "#f5f5f7",
+    "subtitleOpacity": 0.7,
+    "accent": "color-mix(in srgb, var(--brand) 55%, #ffffff)",
+    "accent2": "var(--brand)",
+    "highlight": "gradient",
+    "eyebrowStyle": "text",
+    "deviceFinish": "titanium",
+    "decor": [
+      {
+        "type": "rings",
+        "color": "rgba(255,255,255,.08)"
+      },
+      {
+        "type": "glow",
+        "color": "color-mix(in srgb, var(--brand) 40%, transparent)"
+      },
+      "grain"
+    ]
+  }
+}

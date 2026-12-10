@@ -1,0 +1,30 @@
+{
+  "name": "editorial",
+  "description": "Warm paper background, left-aligned serif headline with brand underline, black phone, faint grid. Reading, news, journaling, premium brands.",
+  "bleed": true,
+  "theme": {
+    "background": "#f4efe6",
+    "textColor": "#1c1917",
+    "subtitleOpacity": 0.7,
+    "titleFont": "\"New York\", \"Iowan Old Style\", \"Palatino Linotype\", Georgia, serif",
+    "titleWeight": 700,
+    "titleTracking": "-0.02em",
+    "titleLineHeight": 1.06,
+    "accent": "var(--brand)",
+    "highlight": "underline",
+    "captionAlign": "start",
+    "eyebrowStyle": "text",
+    "deviceFinish": "black",
+    "decor": [
+      {
+        "type": "grid",
+        "color": "rgba(28,25,23,.07)",
+        "fade": "top"
+      },
+      {
+        "type": "grain",
+        "opacity": 0.18
+      }
+    ]
+  }
+}

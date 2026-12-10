@@ -1,0 +1,176 @@
+{
+  "lastVerified": "2026-12-10",
+  "sources": [
+    "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications",
+    "https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications",
+    "https://support.google.com/googleplay/android-developer/answer/9866151",
+    "https://developer.android.com/google/play/requirements/screenshots-android-cli",
+    "https://developer.android.com/blog/posts/google-play-adaptive-quality-standards"
+  ],
+  "targets": {
+    "ios-iphone-6.9": {
+      "store": "ios", "kind": "screenshot", "family": "phone", "label": "iPhone 6.9\"", "slug": "iphone69",
+      "size": [1320, 2868],
+      "accepted": [[1260, 2736], [1290, 2796], [1320, 2868]],
+      "orientations": "both", "count": [1, 10], "formats": ["png", "jpg"], "alpha": false,
+      "required": "Required for iPhone apps unless 6.5\" is provided. Smaller iPhone sizes are scaled from it."
+    },
+    "ios-iphone-6.5": {
+      "store": "ios", "kind": "screenshot", "family": "phone", "label": "iPhone 6.5\"", "slug": "iphone65",
+      "size": [1284, 2778],
+      "accepted": [[1242, 2688], [1284, 2778]],
+      "orientations": "both", "count": [1, 10], "formats": ["png", "jpg"], "alpha": false,
+      "required": "Required for iPhone apps if 6.9\" is not provided."
+    },
+    "ios-iphone-6.3": {
+      "store": "ios", "kind": "screenshot", "family": "phone", "label": "iPhone 6.3\"", "slug": "iphone63",
+      "size": [1206, 2622],
+      "accepted": [[1179, 2556], [1206, 2622]],
+      "orientations": "both", "count": [1, 10], "formats": ["png", "jpg"], "alpha": false,
+      "required": "Optional (scaled from 6.9\"/6.5\" if missing)."
+    },
+    "ios-iphone-6.1": {
+      "store": "ios", "kind": "screenshot", "family": "phone", "label": "iPhone 6.1\"", "slug": "iphone61",
+      "size": [1170, 2532],
+      "accepted": [[1170, 2532], [1125, 2436], [1080, 2340]],
+      "orientations": "both", "count": [1, 10], "formats": ["png", "jpg"], "alpha": false,
+      "required": "Optional (scaled if missing)."
+    },
+    "ios-iphone-5.5": {
+      "store": "ios", "kind": "screenshot", "family": "phone", "label": "iPhone 5.5\"", "slug": "iphone55",
+      "size": [1242, 2208],
+      "accepted": [[1242, 2208]],
+      "orientations": "both", "count": [1, 10], "formats": ["png", "jpg"], "alpha": false,
+      "required": "Optional (scaled if missing). Only needed if you want a dedicated home-button-era set."
+    },
+    "ios-ipad-13": {
+      "store": "ios", "kind": "screenshot", "family": "tablet", "label": "iPad 13\"", "slug": "ipad13",
+      "size": [2064, 2752],
+      "accepted": [[2064, 2752], [2048, 2732]],
+      "orientations": "both", "count": [1, 10], "formats": ["png", "jpg"], "alpha": false,
+      "required": "Required if the app runs on iPad. Must show iPad UI, not stretched iPhone UI."
+    },
+    "ios-ipad-11": {
+      "store": "ios", "kind": "screenshot", "family": "tablet", "label": "iPad 11\"", "slug": "ipad11",
+      "size": [1668, 2420],
+      "accepted": [[1488, 2266], [1668, 2420], [1668, 2388], [1640, 2360]],
+      "orientations": "both", "count": [1, 10], "formats": ["png", "jpg"], "alpha": false,
+      "required": "Optional (scaled from 13\" if missing)."
+    },
+    "ios-mac": {
+      "store": "ios", "kind": "screenshot", "family": "laptop", "label": "Mac", "slug": "mac",
+      "size": [2880, 1800],
+      "accepted": [[1280, 800], [1440, 900], [2560, 1600], [2880, 1800]],
+      "orientations": "landscape", "count": [1, 10], "formats": ["png", "jpg"], "alpha": false,
+      "required": "Required for Mac apps (16:10)."
+    },
+    "ios-appletv": {
+      "store": "ios", "kind": "screenshot", "family": "tv", "label": "Apple TV", "slug": "appletv",
+      "size": [1920, 1080],
+      "accepted": [[1920, 1080], [3840, 2160]],
+      "orientations": "landscape", "count": [1, 10], "formats": ["png", "jpg"], "alpha": false,
+      "required": "Required for tvOS apps."
+    },
+    "ios-vision-pro": {
+      "store": "ios", "kind": "screenshot", "family": "tv", "label": "Apple Vision Pro", "slug": "visionpro",
+      "size": [3840, 2160],
+      "accepted": [[3840, 2160]],
+      "orientations": "landscape", "count": [1, 10], "formats": ["png", "jpg"], "alpha": false,
+      "required": "Required for visionOS apps."
+    },
+    "ios-watch": {
+      "store": "ios", "kind": "screenshot", "family": "watch", "label": "Apple Watch", "slug": "watch",
+      "size": [422, 514],
+      "accepted": [[422, 514], [410, 502], [416, 496], [396, 484], [368, 448], [312, 390]],
+      "orientations": "portrait", "count": [1, 10], "formats": ["png", "jpg"], "alpha": false, "compose": false,
+      "required": "Required for watchOS apps (one size). Upload raw captures: no frames or captions."
+    },
+    "play-phone": {
+      "store": "play", "kind": "screenshot", "family": "phone", "label": "Play phone", "folder": "phoneScreenshots",
+      "size": [1080, 1920],
+      "rules": {"minSide": 320, "maxSide": 3840, "maxRatio": 2.0},
+      "recommended": {"minSide": 1080, "ratios": ["9:16", "16:9"], "minCount": 4},
+      "orientations": "both", "count": [2, 8], "formats": ["png", "jpg"], "alpha": false, "maxBytes": 8388608,
+      "required": "At least 2 screenshots (across device types) to publish. 4+ at 1080px, 9:16 or 16:9, for promotion eligibility."
+    },
+    "play-tablet-7": {
+      "store": "play", "kind": "screenshot", "family": "tablet", "label": "Play 7\" tablet", "folder": "sevenInchScreenshots",
+      "size": [1080, 1920],
+      "rules": {"minSide": 320, "maxSide": 3840, "maxRatio": 2.0},
+      "recommended": {"minSide": 1080, "ratios": ["9:16", "16:9", "10:16", "16:10"], "minCount": 4},
+      "orientations": "both", "count": [0, 8], "formats": ["png", "jpg"], "alpha": false, "maxBytes": 8388608,
+      "required": "Optional, but 4+ needed for large-screen promotion. Must show tablet UI."
+    },
+    "play-tablet-10": {
+      "store": "play", "kind": "screenshot", "family": "tablet", "label": "Play 10\" tablet", "folder": "tenInchScreenshots",
+      "size": [1600, 2560],
+      "rules": {"minSide": 320, "maxSide": 3840, "maxRatio": 2.0},
+      "recommended": {"minSide": 1080, "ratios": ["9:16", "16:9", "10:16", "16:10"], "minCount": 4},
+      "orientations": "both", "count": [0, 8], "formats": ["png", "jpg"], "alpha": false, "maxBytes": 8388608,
+      "required": "Optional, but 4+ needed for large-screen promotion. Must show tablet UI."
+    },
+    "play-chromebook": {
+      "store": "play", "kind": "screenshot", "family": "laptop", "label": "Play Chromebook", "folder": "chromebookScreenshots", "fastlane": false,
+      "size": [1920, 1080],
+      "rules": {"minSide": 1080, "maxSide": 7680, "maxRatio": 2.0, "ratios": ["16:9"]},
+      "recommended": {"minCount": 4},
+      "orientations": "landscape", "count": [0, 8], "formats": ["png", "jpg"], "alpha": false, "maxBytes": 8388608,
+      "required": "Optional. Exactly 16:9, 1920-7680px wide. Upload manually (not supported by fastlane supply)."
+    },
+    "play-foldable-inner": {
+      "store": "play", "kind": "screenshot", "family": "foldable", "label": "Play foldable (inner)", "folder": "foldableScreenshots", "fastlane": false,
+      "size": [2048, 2048],
+      "rules": {"minSide": 320, "maxSide": 3840, "maxRatio": 2.0, "ratios": ["1:1", "4:3", "3:4"]},
+      "recommended": {"minSide": 1080, "minCount": 3},
+      "orientations": "both", "count": [0, 8], "formats": ["png", "jpg"], "alpha": false, "maxBytes": 8388608,
+      "required": "From April 2027: 3 foldable screenshots required (apps: plus 2 phone; games: plus 1 phone). Inner display 1:1 or 4:3. Upload manually."
+    },
+    "play-foldable-outer": {
+      "store": "play", "kind": "screenshot", "family": "phone", "label": "Play foldable (outer)", "folder": "foldableScreenshots", "fastlane": false,
+      "size": [1600, 2560],
+      "rules": {"minSide": 320, "maxSide": 3840, "maxRatio": 2.0, "ratios": ["10:16", "16:10"]},
+      "recommended": {"minSide": 1080},
+      "orientations": "both", "count": [0, 8], "formats": ["png", "jpg"], "alpha": false, "maxBytes": 8388608,
+      "required": "Outer-screen foldable shots are 10:16 or 16:10. Upload manually."
+    },
+    "play-tv": {
+      "store": "play", "kind": "screenshot", "family": "tv", "label": "Play Android TV", "folder": "tvScreenshots",
+      "size": [1920, 1080],
+      "rules": {"minSide": 320, "maxSide": 3840, "maxRatio": 2.0, "ratios": ["16:9"]},
+      "orientations": "landscape", "count": [0, 8], "formats": ["png", "jpg"], "alpha": false, "maxBytes": 8388608,
+      "required": "Required for Android TV apps (plus a 1280x720 TV banner)."
+    },
+    "play-wear": {
+      "store": "play", "kind": "screenshot", "family": "watch", "label": "Play Wear OS", "folder": "wearScreenshots", "compose": false,
+      "size": [480, 480],
+      "rules": {"minSide": 384, "maxSide": 3840, "maxRatio": 1.0, "ratios": ["1:1"]},
+      "orientations": "portrait", "count": [0, 8], "formats": ["png", "jpg"], "alpha": false, "maxBytes": 8388608,
+      "required": "Required for Wear OS apps. 1:1, min 384x384, raw app UI only: no frames, masks, captions or transparency."
+    },
+    "play-feature-graphic": {
+      "store": "play", "kind": "feature-graphic", "family": "banner", "label": "Play feature graphic",
+      "size": [1024, 500], "accepted": [[1024, 500]],
+      "orientations": "landscape", "formats": ["png", "jpg"], "alpha": false, "maxBytes": 15728640,
+      "required": "Required to publish. If a promo video is set, a play button is overlaid in the centre."
+    },
+    "play-tv-banner": {
+      "store": "play", "kind": "feature-graphic", "family": "banner", "label": "Play Android TV banner",
+      "size": [1280, 720], "accepted": [[1280, 720]],
+      "orientations": "landscape", "formats": ["png", "jpg"], "alpha": false, "maxBytes": 15728640,
+      "required": "Required for Android TV apps."
+    },
+    "icons": {
+      "store": "both", "kind": "icons", "family": "icon", "label": "Store icons",
+      "size": [1024, 1024],
+      "required": "iOS: 1024x1024 PNG, no alpha, square (iOS rounds it). Play: 512x512 32-bit PNG, <=1024KB, full square (Play applies the mask)."
+    }
+  },
+  "iconSpecs": {
+    "ios": {"size": [1024, 1024], "formats": ["png"], "alpha": false},
+    "play": {"size": [512, 512], "formats": ["png"], "alpha": true, "maxBytes": 1048576}
+  },
+  "metadataLimits": {
+    "ios": {"name": 30, "subtitle": 30, "promotionalText": 170, "description": 4000, "keywords": 100, "whatsNew": 4000},
+    "play": {"title": 30, "shortDescription": 80, "fullDescription": 4000}
+  }
+}

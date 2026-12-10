@@ -1,0 +1,37 @@
+{
+  "name": "pastel-pop",
+  "description": "Soft pastel mesh, dark text, marker highlight, white phone, blurred colour blobs. Lifestyle, food, kids, social.",
+  "bleed": true,
+  "theme": {
+    "mesh": [
+      "#fff7ed",
+      "color-mix(in srgb, var(--brand) 35%, #ffffff)",
+      "#fbcfe8",
+      "#fde68a"
+    ],
+    "textColor": "#1f1235",
+    "subtitleOpacity": 0.7,
+    "titleWeight": 900,
+    "accent": "#fde047",
+    "accent2": "#f9a8d4",
+    "highlight": "marker",
+    "eyebrowStyle": "pill",
+    "eyebrowTextColor": "#ffffff",
+    "deviceFinish": "white",
+    "eyebrowBackground": "var(--brand)",
+    "decor": [
+      {
+        "type": "blobs",
+        "colors": [
+          "color-mix(in srgb, var(--brand) 45%, #ffffff)",
+          "#f9a8d4"
+        ],
+        "opacity": 0.5
+      },
+      {
+        "type": "grain",
+        "opacity": 0.12
+      }
+    ]
+  }
+}

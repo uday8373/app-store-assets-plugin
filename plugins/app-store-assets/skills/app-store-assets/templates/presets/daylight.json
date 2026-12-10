@@ -1,0 +1,28 @@
+{
+  "name": "daylight",
+  "description": "Clean light background with a soft brand wash, brand-coloured highlight and eyebrow pill, silver phone, faded dot grid. Productivity, health, finance.",
+  "bleed": true,
+  "theme": {
+    "background": "linear-gradient(180deg, #f8fafc 0%, color-mix(in srgb, var(--brand) 14%, #ffffff) 100%)",
+    "textColor": "#0f172a",
+    "subtitleOpacity": 0.68,
+    "accent": "var(--brand)",
+    "accent2": "color-mix(in srgb, var(--brand) 60%, #ffffff)",
+    "highlight": "color",
+    "eyebrowStyle": "pill",
+    "eyebrowTextColor": "#ffffff",
+    "deviceFinish": "silver",
+    "decor": [
+      {
+        "type": "dots",
+        "fade": "top",
+        "color": "rgba(15,23,42,.10)"
+      },
+      {
+        "type": "glow",
+        "color": "color-mix(in srgb, var(--brand) 28%, transparent)",
+        "opacity": 0.9
+      }
+    ]
+  }
+}

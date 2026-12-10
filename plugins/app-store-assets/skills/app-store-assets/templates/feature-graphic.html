@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!--
+  Google Play feature graphic (1024x500) / TV banner (1280x720) template.
+  Layout: icon + name + tagline on the start side, optional phone peeking in from the end side.
+  The centre is kept clear because Play overlays a play button there when a promo video is set.
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { -webkit-font-smoothing: antialiased; }
+  #canvas { position: relative; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); }
+  .text { position: absolute; top: 50%; transform: translateY(-50%); inset-inline-start: calc(var(--u) * 8); width: 40%; }
+  .icon { width: calc(var(--u) * 20); height: calc(var(--u) * 20); border-radius: 22%; display: block;
+          box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0,0,0,.25); margin-bottom: calc(var(--u) * 4); }
+  h1 { font-size: calc(var(--u) * 10.5); font-weight: var(--title-weight); font-family: var(--title-font); letter-spacing: -0.03em; line-height: 1.02; }
+  p  { margin-top: calc(var(--u) * 2.5); font-size: calc(var(--u) * 5.6); font-weight: 500; line-height: 1.25; opacity: .9; text-wrap: balance; }
+  p .hl, h1 .hl { color: var(--accent); }
+  .phone { position: absolute; inset-inline-end: calc(var(--u) * 18); top: calc(var(--u) * 14); z-index: 2;
+           background: var(--finish); padding: calc(var(--u) * .55); border-radius: calc(var(--u) * 7.6);
+           box-shadow: 0 calc(var(--u) * .6) calc(var(--u) * 1.2) rgba(0,0,0,.2), 0 calc(var(--u) * 3) calc(var(--u) * 8) rgba(0,0,0,.28),
+                       0 calc(var(--u) * 9) calc(var(--u) * 20) rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.28);
+           transform: rotate(var(--tilt)); }
+  .phone .bezel { background: #050506; padding: calc(var(--u) * 1); border-radius: calc(var(--u) * 7); }
+  .phone .screen { position: relative; width: calc(var(--u) * 46); overflow: hidden; border-radius: calc(var(--u) * 6.2); }
+  .phone .screen::after { content: ''; position: absolute; inset: 0;
+           background: linear-gradient(118deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.04) 26%, rgba(255,255,255,0) 40%); }
+  .text { z-index: 2; }
+  .glow { position: absolute; z-index: 1; border-radius: 50%; pointer-events: none; }
+  .grain { position: absolute; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: overlay; }
+  .phone img { display: block; width: 100%; }
+</style>
+<script>/*__DATA__*/</script>
+</head>
+<body>
+<div id="canvas"></div>
+<script>
+(function () {
+  const DEFAULT_FONT = '-apple-system, "SF Pro Display", "Helvetica Neue", Inter, "Segoe UI", Roboto, Arial, sans-serif';
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rich = s => esc(s).replace(/\*([^*]+)\*/g, '<span class="hl">$1</span>');
+
+  async function render(d) {
+    try {
+      const t = d.theme || {};
+      const W = d.width, H = d.height, u = H / 100;
+      if (t.fontFile) document.fonts.add(await new FontFace('CustomFont', `url("${t.fontFile}")`).load());
+      if (t.fontCss) {
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = t.fontCss; document.head.appendChild(l);
+        await new Promise(r => { l.onload = r; l.onerror = r; });
+      }
+      const c = document.getElementById('canvas');
+      c.style.width = W + 'px'; c.style.height = H + 'px';
+      if (d.rtl) c.dir = 'rtl';
+      const st = c.style;
+      st.setProperty('--u', u + 'px');
+      const mesh = cols => { const [base, ...pools] = cols, at = ['8% 10%', '96% 30%', '35% 100%', '85% 95%'];
+        return pools.map((col, k) => `radial-gradient(at ${at[k % 4]}, ${col} 0, transparent ${k ? 52 : 58}%)`).join(', ') + `, ${base}`; };
+      st.setProperty('--bg', d.background || t.featureBackground || (t.mesh ? mesh(t.mesh) : t.background) || 'linear-gradient(135deg, #4f46e5, #7c3aed)');
+      const FIN = { graphite: 'linear-gradient(140deg, #6b6b72 0%, #2a2a2f 22%, #141417 50%, #2e2e34 78%, #74747c 100%)',
+        titanium: 'linear-gradient(140deg, #e6e1d8 0%, #a29d94 22%, #6f6b65 50%, #a8a39a 78%, #ece7de 100%)',
+        silver: 'linear-gradient(140deg, #ffffff 0%, #d3d4d9 22%, #a5a7ae 50%, #d8d9de 78%, #ffffff 100%)',
+        black: 'linear-gradient(140deg, #3a3a3e 0%, #111113 30%, #0a0a0b 70%, #2c2c30 100%)',
+        white: 'linear-gradient(140deg, #ffffff 0%, #ececef 40%, #d9d9de 70%, #f7f7f9 100%)' };
+      st.setProperty('--finish', t.deviceFinish === 'flat' ? (t.deviceColor || '#0b0b0f') : (FIN[t.deviceFinish] || t.deviceFinish || FIN.graphite));
+      st.setProperty('--brand', t.brand || (t.accent && !String(t.accent).includes('var(') ? t.accent : '#4f46e5'));
+      st.setProperty('--title-font', t.titleFont || 'inherit');
+      st.setProperty('--text', t.textColor || '#fff');
+      st.setProperty('--accent', t.accent || '#fde047');
+      st.setProperty('--font', t.fontFile ? `CustomFont, ${DEFAULT_FONT}` : (t.fontFamily || DEFAULT_FONT));
+      st.setProperty('--title-weight', t.titleWeight || 800);
+      st.setProperty('--device', t.deviceColor || '#0b0b0f');
+      st.setProperty('--tilt', (t.featureTilt ?? -8) + 'deg');
+
+      c.innerHTML =
+        `<div class="text">${d.icon ? `<img class="icon" src="${esc(d.icon)}">` : ''}` +
+        `<h1>${rich(d.appName)}</h1>${d.tagline ? `<p>${rich(d.tagline)}</p>` : ''}</div>` +
+        (d.image ? `<div class="glow"></div><div class="phone"><div class="bezel"><div class="screen"><img src="${esc(d.image)}"></div></div></div>` : '');
+      const gl = c.querySelector('.glow');
+      if (gl) { const r = H * 1.5; Object.assign(gl.style, { width: r + 'px', height: r + 'px', top: H * .5 - r / 2 + 'px',
+        insetInlineEnd: u * 41 - r / 2 + 'px', background: `radial-gradient(circle, color-mix(in srgb, ${t.accent || '#fde047'} 45%, transparent) 0%, transparent 62%)` }); }
+      if ((t.decor || []).some(x => (x.type || x) === 'grain')) {
+        const g = document.createElement('div'); g.className = 'grain'; g.style.opacity = .22; g.style.backgroundSize = '200px';
+        g.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.4 -.2"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+        c.appendChild(g);
+      }
+
+      await Promise.all([...c.querySelectorAll('img')].map(i => i.decode()));
+      await document.fonts.ready;
+      // Keep the text block from growing past the canvas.
+      const text = c.querySelector('.text'); let s = 1;
+      while (text.offsetHeight > H * 0.84 && s > 0.6) {
+        s -= 0.05; text.style.fontSize = ''; text.querySelector('h1').style.fontSize = `calc(var(--u) * ${10.5 * s})`;
+        const p = text.querySelector('p'); if (p) p.style.fontSize = `calc(var(--u) * ${5.6 * s})`;
+      }
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      window.__READY = true;
+    } catch (e) {
+      window.__ERROR = String(e && e.stack || e);
+      window.__READY = true;
+    }
+  }
+  window.render = render;
+  if (window.DATA) render(window.DATA);
+})();
+</script>
+</body>
+</html>
